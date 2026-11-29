@@ -1,11 +1,3 @@
-// =====================================================================
-// payment.js - the page Stripe sends the buyer back to after paying.
-// Needs common.js (apiFetch, readErrorMessage).
-//
-// The address looks like /payment/success?session_id=...&transaction_id=...
-// We ask our server to confirm with Stripe that the payment really went through.
-// =====================================================================
-
 document.addEventListener('DOMContentLoaded', async () => {
     const title = document.getElementById('paymentTitle');
     const text = document.getElementById('paymentText');

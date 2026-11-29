@@ -83,7 +83,7 @@
 
     <ul class="category-list">
         {% for category in categories %}
-        <li><a class="category-chip" href="/catalog?category_id={{ category.id }}">{{ category.name }}</a></li>
+        <li><a class="category-chip" href="/catalog/{{ category.slug | urlencode }}">{{ category.name }}</a></li>
         {% endfor %}
     </ul>
 </section>

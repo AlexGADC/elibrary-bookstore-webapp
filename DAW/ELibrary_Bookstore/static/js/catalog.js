@@ -1,8 +1,3 @@
-// =====================================================================
-// catalog.js - the book catalog page: loads the books, search and filters.
-// Needs common.js (apiFetch, showMessage ...).
-// =====================================================================
-
 document.addEventListener('DOMContentLoaded', () => {
     const booksContainer = document.getElementById('booksContainer');
     const messageBox = document.getElementById('catalogMessage');
@@ -112,6 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const option = document.createElement('option');
                 option.value = category.id;
                 option.textContent = category.name;
+                option.dataset.slug = category.slug;
                 categorySelect.appendChild(option);
             });
         } catch (error) {
@@ -169,7 +165,19 @@ document.addEventListener('DOMContentLoaded', () => {
         searchTimer = setTimeout(loadBooks, 350);
     });
 
-    categorySelect.addEventListener('change', loadBooks);
+    function showCategoryInAddress() {
+        const option = categorySelect.selectedOptions[0];
+        const slug = option ? option.dataset.slug : '';
+        const path = slug ? `/catalog/${encodeURIComponent(slug)}` : '/catalog';
+
+        history.replaceState(null, '', path + window.location.search);
+        document.title = `${slug ? option.textContent + ' books' : 'Book catalog'} | E-Library & Bookstore`;
+    }
+
+    categorySelect.addEventListener('change', () => {
+        showCategoryInAddress();
+        loadBooks();
+    });
     formatSelect.addEventListener('change', loadBooks);
     filtersForm.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -183,10 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         await loadCategories();
 
-        const wantedCategory = addressParams.get('category_id');
-        if (wantedCategory && categorySelect.querySelector(`option[value="${CSS.escape(wantedCategory)}"]`)) {
-            categorySelect.value = wantedCategory;
-        }
+        categorySelect.value = categorySelect.dataset.selected || '';
 
         loadBooks();
     }

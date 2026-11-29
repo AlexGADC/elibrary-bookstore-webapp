@@ -1,13 +1,3 @@
-// =====================================================================
-// home.js - the image carousel (slideshow) on the home page.
-//
-// The slides are written in home.html by the server. This script makes them move:
-//   - next / previous arrows and one round button per slide
-//   - changes slide by itself every few seconds, with a Pause / Play button
-//   - waits while the mouse is over it or a button inside it has focus
-//   - left / right arrow keys, and swiping on a touch screen
-// =====================================================================
-
 document.addEventListener('DOMContentLoaded', () => {
     const carousel = document.getElementById('featuredCarousel');
     if (!carousel) {

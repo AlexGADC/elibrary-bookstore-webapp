@@ -1,13 +1,3 @@
-/* =====================================================================
-   E-Library & Bookstore - responsive rules
-   style.css holds the desktop layout; this file adapts it to smaller screens.
-
-     Tablet:  768px to 1024px wide
-     Phone:   up to 767px wide
-     Small phone: up to 480px wide
-   ===================================================================== */
-
-/* ---------- Tablet ---------- */
 @media (max-width: 1024px) {
     .container {
         padding-left: 20px;
@@ -78,7 +68,7 @@
     }
 }
 
-/* ---------- Phone ---------- */
+
 @media (max-width: 767px) {
     .nav-toggle {
         display: block;
@@ -238,6 +228,7 @@
         align-items: flex-start;
     }
 }
+
 
 @media (max-width: 480px) {
     .container {

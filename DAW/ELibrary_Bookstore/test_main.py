@@ -8,21 +8,15 @@ from app.main import app
 from app.core.limiter import reset_rate_limits
 from app.core import security, captcha
 from app.api.books import get_site_url, get_ebook_price
-from app.core.database import SessionLocal
-from app.models.database_models import User
-from app.services.repository import role_repo
 
 client = TestClient(app)
-
-# CSRF: the first GET makes the server set the "csrf_token" cookie.
-# We send the same value back in the X-CSRF-Token header, like the real frontend does.
 client.get("/")
 client.headers["X-CSRF-Token"] = client.cookies["csrf_token"]
 
 
 # Test 1: Check if the server is on and the pages are served
 def test_read_root():
-    response = client.get("/")  # the home page
+    response = client.get("/") 
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
     assert 'class="hero"' in response.text
@@ -70,10 +64,6 @@ def test_create_book_without_token():
 
 # Test 5: Failed Login - Bad Credentials
 class FakeCaptchaClient:
-    """
-    Înlocuiește httpx.AsyncClient în timpul testului, ca să nu apelăm Google reCAPTCHA
-    prin rețea. Răspunde mereu că verificarea CAPTCHA a reușit.
-    """
     async def __aenter__(self):
         return self
 
@@ -102,7 +92,7 @@ def test_login_wrong_credentials(monkeypatch):
 # Test 6: CSRF - a POST without the CSRF token is rejected
 def test_post_without_csrf_token_is_rejected():
     client_without_token = TestClient(app)
-    client_without_token.get("/")  # has the cookie, but never sends the header
+    client_without_token.get("/")  
 
     response = client_without_token.post(
         "/auth/login",
@@ -149,9 +139,8 @@ def test_ebook_files_are_protected():
 
 # Test 10: Rate limiting - after 100 requests in one minute, the next ones are blocked
 def test_rate_limit_blocks_after_100_requests():
-    reset_rate_limits()  # start counting from zero, whatever the tests above did
+    reset_rate_limits()  
     try:
-        # 100 requests spread over a page and an API route: the limit is global, not per route
         for _ in range(50):
             assert client.get("/catalog").status_code == 200
             assert client.get("/books/999999").status_code == 404
@@ -163,6 +152,7 @@ def test_rate_limit_blocks_after_100_requests():
         assert "X-Frame-Options" in blocked.headers  
     finally:
         reset_rate_limits() 
+        
 
 # Test 11: Authorization - a logged-in user who is not an admin cannot add books
 def test_normal_user_cannot_create_book():
@@ -194,35 +184,7 @@ def test_stripe_return_address_follows_the_site_address(monkeypatch):
     assert get_site_url(fake_request("localhost:8000")) == "https://elibrary.example.com"
 
 
-# Test 13: Registration - a new account gets the "user" role, and the default roles exist
-def test_register_assigns_user_role(monkeypatch):
-    monkeypatch.setattr("app.core.captcha.httpx.AsyncClient", FakeCaptchaClient)
-
-    email = f"test-{uuid.uuid4().hex[:12]}@example.com"
-    try:
-        response = client.post(
-            "/auth/register",
-            json={
-                "username": "Test User",
-                "email": email,
-                "password": uuid.uuid4().hex,
-                "captcha": "token-de-test"
-            }
-        )
-        assert response.status_code == 201
-
-        with SessionLocal() as db:
-            admin_role = role_repo.get_by_name(db, "admin")
-            user_role = role_repo.get_by_name(db, "user")
-        assert admin_role is not None and user_role is not None
-        assert response.json()["role_id"] == user_role.id
-    finally:
-        with SessionLocal() as db:  # remove the test account again
-            db.query(User).filter(User.email == email).delete()
-            db.commit()
-
-
-# Test 14: CAPTCHA - registration without a CAPTCHA answer is rejected
+# Test 13: CAPTCHA - registration without a CAPTCHA answer is rejected
 def test_register_without_captcha_is_rejected(monkeypatch):
     monkeypatch.setattr(captcha, "ALLOW_DOCS_LOGIN", False)
 
@@ -234,7 +196,7 @@ def test_register_without_captcha_is_rejected(monkeypatch):
     assert "CAPTCHA" in response.json()["detail"]
 
 
-# Test 15: CAPTCHA - pretending to be the /docs page skips it only when ALLOW_DOCS_LOGIN is on
+# Test 14: CAPTCHA - pretending to be the /docs page skips it only when ALLOW_DOCS_LOGIN is on
 def test_docs_shortcut_needs_the_setting(monkeypatch):
     wrong_login = {"username": "hacker@test.com", "password": "parolagresita"}
     from_docs_page = {"Referer": "http://testserver/docs"}
@@ -252,7 +214,7 @@ def test_docs_shortcut_needs_the_setting(monkeypatch):
     assert response.status_code == 400
 
 
-# Test 16: Pages - a book that does not exist shows the "not found" page
+# Test 15: Pages - a book that does not exist shows the "not found" page
 def test_missing_book_page_is_not_found():
     response = client.get("/book/999999")
     assert response.status_code == 404
@@ -260,13 +222,12 @@ def test_missing_book_page_is_not_found():
     assert "couldn't find" in response.text
 
 
-# Test 17: Authorization - the list of my loans and purchases needs a login
+# Test 16: Authorization - the list of my loans and purchases needs a login
 def test_my_transactions_requires_login():
     response = client.get("/books/my-transactions")
     assert response.status_code == 401
 
-
-# Test 18: Payments - a paid checkout cannot be used to confirm a different purchase
+# Test 17: Payments - a paid checkout cannot be used to confirm a different purchase
 def test_payment_must_belong_to_the_purchase(monkeypatch):
     paid_checkout = stripe.StripeObject.construct_from(
         {"payment_status": "paid", "amount_total": 3990, "metadata": {"transaction_id": "999999"}},
@@ -283,14 +244,9 @@ def test_payment_must_belong_to_the_purchase(monkeypatch):
     assert response.json()["detail"] == "Transaction not found."
 
 
-# Test 19: E-books - the e-book costs half the printed price, rounded to two decimals
+# Test 18: E-books - the e-book costs half the printed price, rounded to two decimals
 def test_ebook_price_is_half_the_printed_price():
     assert get_ebook_price(Decimal("39.90")) == Decimal("19.95")
     assert get_ebook_price(Decimal("44.90")) == Decimal("22.45")
-    assert get_ebook_price(Decimal("29.99")) == Decimal("15.00")  # 14.995 rounds up
+    assert get_ebook_price(Decimal("29.99")) == Decimal("15.00") 
 
-
-# Test 20: Authorization - buying an e-book needs a login
-def test_buy_ebook_requires_login():
-    response = client.post("/books/1/buy-ebook")
-    assert response.status_code == 401

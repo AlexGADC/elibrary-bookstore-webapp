@@ -1,18 +1,7 @@
-"""
-Google reCAPTCHA: keys, the server-side check, and the development shortcut for Swagger.
-
-The real keys are read from .env (RECAPTCHA_SITE_KEY and RECAPTCHA_SECRET_KEY), so the secret
-key never appears in the code or in the repository.
-
-If .env does not contain BOTH keys, Google's public test keys are used instead. With the test
-keys the CAPTCHA always passes and shows a red "for testing purposes only" warning; this keeps
-the app and the automated tests working on a machine that has no keys configured.
-"""
 import os
+import httpx
 from typing import Optional
 from urllib.parse import urlparse
-
-import httpx
 from dotenv import load_dotenv
 from fastapi import HTTPException, Request, status
 
@@ -36,7 +25,6 @@ DOCS_PATHS = ("/docs", "/redoc")
 
 
 def is_docs_request(request: Request) -> bool:
-    """True only when the shortcut is enabled AND the request was sent from our own /docs page."""
     if not ALLOW_DOCS_LOGIN:
         return False
 
@@ -45,7 +33,6 @@ def is_docs_request(request: Request) -> bool:
 
 
 async def verify_captcha(captcha_response: Optional[str]) -> None:
-    """Asks Google whether the CAPTCHA answer is valid. Raises a 400 error if it is missing or wrong."""
     if not captcha_response:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -12,9 +12,6 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 def get_password_hash(password: str) -> str:
-
-    """Transformă parola din text clar într-un hash ireversibil."""
-
     pwd_bytes = password.encode('utf-8')
     salt = bcrypt.gensalt()
     hashed_password = bcrypt.hashpw(pwd_bytes, salt)
@@ -22,14 +19,12 @@ def get_password_hash(password: str) -> str:
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verifică dacă parola introdusă se potrivește cu hash-ul din baza de date."""
     password_byte_enc = plain_password.encode('utf-8')
     hashed_password_byte_enc = hashed_password.encode('utf-8')
     return bcrypt.checkpw(password_byte_enc, hashed_password_byte_enc)
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
-    """Creează token-ul JWT (biletul de acces) pentru utilizator."""
     to_encode = data.copy()
     
     if expires_delta:
@@ -45,11 +40,6 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
 
 def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
-    """
-    Bodyguard-ul de bază:
-    Ia Token-ul, îl decriptează, vede a cui e adresa de email și aduce User-ul din DB.
-    Orice utilizator logat trece de acest gardian.
-    """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid or expired token. Please log in again.",
@@ -74,10 +64,6 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
 
 
 def get_current_admin_user(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """
-    Gardianul de nivel 2 (Doar pentru Admini):
-    Trece mai întâi prin bodyguard-ul de bază, apoi verifică dacă are rolul 'admin'.
-    """
     if not current_user.role_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

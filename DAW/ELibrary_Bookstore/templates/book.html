@@ -11,7 +11,7 @@
         <a href="/catalog">Catalog</a>
         {% if book.category_name %}
         <span aria-hidden="true">/</span>
-        <a href="/catalog?category_id={{ book.category_id }}">{{ book.category_name }}</a>
+        <a href="/catalog/{{ book.category_slug | urlencode }}">{{ book.category_name }}</a>
         {% endif %}
         <span aria-hidden="true">/</span>
         <span aria-current="page">{{ book.title }}</span>
@@ -20,7 +20,6 @@
     <article class="book-detail" id="bookDetail"
              data-book-id="{{ book.id }}"
              data-book-title="{{ book.title }}"
-             data-price="{{ book.price }}"
              data-stock="{{ book.stock }}"
              data-has-file="{{ 'true' if book.has_digital_file else 'false' }}">
 
@@ -85,7 +84,7 @@
                         <th scope="row">Category</th>
                         <td>
                             {% if book.category_name %}
-                            <a href="/catalog?category_id={{ book.category_id }}">{{ book.category_name }}</a>
+                            <a href="/catalog/{{ book.category_slug | urlencode }}">{{ book.category_name }}</a>
                             {% else %}
                             Not set
                             {% endif %}

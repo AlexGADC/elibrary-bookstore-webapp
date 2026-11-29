@@ -7,7 +7,7 @@ from app.core.database import get_db
 from app.schemas.schemas import CategoryBase, CategoryResponse
 from app.services.repository import category_repo
 from app.models.database_models import User, Book, Category
-from app.api.deps import get_current_user
+from app.core.security import get_current_user
 
 
 router = APIRouter(
@@ -21,9 +21,6 @@ def create_category(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)  
 ):
-    """
-    Creează o categorie nouă pentru cărți.
-    """
 
     if not current_user.role_id == 1:
         raise HTTPException(
@@ -39,9 +36,6 @@ def create_category(
 
 @router.get("/", response_model=List[CategoryResponse])
 def get_categories(db: Session = Depends(get_db)):
-    """
-    Returnează lista cu toate categoriile.
-    """
     logger.info("CATEGORIES RETRIEVED: The list of book categories was accessed.")
 
     return category_repo.get_all(db=db)
@@ -52,11 +46,6 @@ def delete_category(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """
-    Șterge o categorie din baza de date. 
-    Acțiune permisă doar Administratorilor.
-    """
-
     if current_user.role_id != 1:
         logger.warning(f"UNAUTHORIZED DELETE ATTEMPT: User {current_user.email} tried to delete a category.")
         raise HTTPException(

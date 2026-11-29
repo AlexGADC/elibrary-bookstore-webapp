@@ -27,9 +27,7 @@ class User(Base):
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     role = relationship("Role", back_populates="users")
-    subscriptions = relationship("Subscription", back_populates="user", cascade="all, delete-orphan")
     loans_and_purchases = relationship("LoanPurchase", back_populates="user", cascade="all, delete-orphan")
-    logs = relationship("AuditLog", back_populates="user")
 
 
 class Category(Base):
@@ -62,19 +60,6 @@ class Book(Base):
     loans_and_purchases = relationship("LoanPurchase", back_populates="book", cascade="all, delete-orphan")
 
 
-class Subscription(Base):
-    __tablename__ = "subscriptions"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    user_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"))
-    stripe_subscription_id: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
-    status: Mapped[str] = mapped_column(String(50), nullable=False)
-    start_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    end_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-
-    user = relationship("User", back_populates="subscriptions")
-
-
 class LoanPurchase(Base):
     __tablename__ = "loans_and_purchases"
 
@@ -88,15 +73,3 @@ class LoanPurchase(Base):
 
     user = relationship("User", back_populates="loans_and_purchases")
     book = relationship("Book", back_populates="loans_and_purchases")
-
-
-class AuditLog(Base):
-    __tablename__ = "audit_logs"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    user_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
-    action: Mapped[str] = mapped_column(String(100), nullable=False)
-    ip_address: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
-    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-    user = relationship("User", back_populates="logs")

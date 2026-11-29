@@ -1,23 +1,9 @@
-"""
-Protecție CSRF (Barem 9.01) - modelul "Signed Double-Submit Cookie".
-
-Cum funcționează:
-1. La prima vizită, serverul pune în browser un cookie `csrf_token` (valoare aleatoare + semnătură HMAC).
-2. La orice cerere care MODIFICĂ date (POST / PUT / PATCH / DELETE), clientul trebuie să trimită
-   aceeași valoare și în header-ul `X-CSRF-Token`.
-3. Un site străin poate face browserul victimei să trimită cookie-ul automat, dar NU poate citi
-   cookie-ul și deci nu poate completa header-ul -> cererea falsificată este respinsă cu 403.
-
-În plus, verificăm header-ul `Origin`: dacă cererea vine de pe alt site, o respingem direct.
-"""
 import hashlib
 import hmac
 import secrets
 from urllib.parse import urlparse
-
 from fastapi import Request
 from fastapi.responses import JSONResponse
-
 from app.core.logger import logger
 from app.core.security import SECRET_KEY
 
@@ -27,18 +13,15 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS", "TRACE"}
 
 
 def _sign(nonce: str) -> str:
-    """Semnătura HMAC-SHA256 a valorii aleatoare, făcută cu cheia secretă a serverului."""
     return hmac.new(SECRET_KEY.encode("utf-8"), nonce.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def generate_csrf_token() -> str:
-    """Creează un token nou, de forma `<valoare aleatoare>.<semnătură>`."""
     nonce = secrets.token_urlsafe(32)
     return f"{nonce}.{_sign(nonce)}"
 
 
 def is_valid_csrf_token(token: str | None) -> bool:
-    """Verifică dacă token-ul a fost emis de noi (semnătura se potrivește)."""
     if not token:
         return False
     nonce, _, signature = token.partition(".")
@@ -48,10 +31,6 @@ def is_valid_csrf_token(token: str | None) -> bool:
 
 
 def is_same_origin(request: Request) -> bool:
-    """
-    Browserele trimit header-ul `Origin` la cererile POST. Dacă există și indică alt site
-    decât al nostru, cererea este cross-site. (Clienții non-browser nu trimit Origin.)
-    """
     origin = request.headers.get("origin")
     if origin is None:
         return True
@@ -88,7 +67,7 @@ async def csrf_protection_middleware(request: Request, call_next):
         response.set_cookie(
             key=CSRF_COOKIE_NAME,
             value=generate_csrf_token(),
-            httponly=False,  # JavaScript-ul nostru trebuie să îl poată citi ca să îl pună în header
+            httponly=False,  
             samesite="strict",
             secure=request.url.scheme == "https",
             path="/",

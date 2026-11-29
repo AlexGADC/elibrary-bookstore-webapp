@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}Book catalog | E-Library &amp; Bookstore{% endblock %}
-{% block description %}Browse the E-Library catalog: fiction, thrillers and personal development books to borrow, buy or read as e-books.{% endblock %}
+{% block title %}{% if selected_category %}{{ selected_category.name }} books{% else %}Book catalog{% endif %} | E-Library &amp; Bookstore{% endblock %}
+{% block description %}{% if selected_category %}Browse the {{ selected_category.name }} books in the E-Library catalog: borrow them, buy them or read them as e-books.{% else %}Browse the E-Library catalog: fiction, thrillers and personal development books to borrow, buy or read as e-books.{% endif %}{% endblock %}
 
 {% block content %}
 <section class="container page-section">
@@ -18,7 +18,7 @@
 
         <div class="form-group">
             <label for="categorySelect">Category</label>
-            <select id="categorySelect" name="category_id">
+            <select id="categorySelect" name="category_id" data-selected="{{ selected_category.id if selected_category else '' }}">
                 <option value="">All categories</option>
             </select>
         </div>

@@ -1,17 +1,3 @@
-// =====================================================================
-// book.js - the page of one book: borrow, return, buy the printed book,
-// buy the e-book and download it.
-// Needs common.js (apiFetch, showMessage, isLoggedIn ...).
-//
-// The book's details are written in book.html by the server. This script only
-// decides which buttons to show and makes them work.
-//
-// The rules:
-//   - Borrowing and buying the PRINTED book use the stock (printed copies).
-//   - The E-BOOK is a separate purchase at half price. It never runs out of stock.
-//   - Only people who bought the e-book can download it.
-// =====================================================================
-
 document.addEventListener('DOMContentLoaded', () => {
     const bookDetail = document.getElementById('bookDetail');
     if (!bookDetail) {
@@ -158,7 +144,6 @@ document.addEventListener('DOMContentLoaded', () => {
         button.textContent = normalText;
     }
 
-    // ---------- Borrow ----------
     borrowButton.addEventListener('click', () => runAction(borrowButton, 'Borrowing...', async () => {
         const response = await apiFetch(`/books/${bookId}/borrow`, { method: 'POST' });
 
@@ -181,7 +166,6 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     }));
 
-    // ---------- Return ----------
     returnButton.addEventListener('click', () => runAction(returnButton, 'Returning...', async () => {
         const response = await apiFetch(`/books/${bookId}/return`, { method: 'POST' });
 
@@ -199,7 +183,6 @@ document.addEventListener('DOMContentLoaded', () => {
         showMessage(messageBox, 'Thank you! The book was returned.', 'success');
     }));
 
-    // ---------- Buy (printed book or e-book) ----------
     async function startPayment(buyAddress) {
         const response = await apiFetch(buyAddress, { method: 'POST' });
 
@@ -233,7 +216,6 @@ document.addEventListener('DOMContentLoaded', () => {
         ));
     }
 
-    // ---------- Download the e-book ----------
     downloadButton.addEventListener('click', () => runAction(downloadButton, 'Preparing the file...', async () => {
         const response = await apiFetch(`/books/${bookId}/download`, { cache: 'no-store' });
 

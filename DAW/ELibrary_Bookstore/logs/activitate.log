@@ -11,3 +11,75 @@
 2026-11-21 17:39:04 - INFO - message='Stripe API response' path=https://api.stripe.com/v1/checkout/sessions/cs_test_a0NLAWAmofU3WZohrxZFCpt3IoUjo5J7zDD8GvOJPdVRcZYtvLvrN8MoZ8 response_code=200
 2026-11-21 17:39:04 - INFO - PAYMENT SUCCESS: Payment confirmed for user alex@alex.com (Amount: 42.9 RON, Transaction ID: 11).
 2026-11-21 17:39:06 - INFO - BOOK ACCESSED: Details for book ID: 13 were viewed.
+2026-11-23 00:49:34 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 00:49:34 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 00:49:46 - INFO - HTTP Request: POST https://www.google.com/recaptcha/api/siteverify "HTTP/1.1 200 OK"
+2026-11-23 00:49:47 - INFO - LOGIN SUCCESS: User alex@alex.com successfully logged in (Swagger: False).
+2026-11-23 00:49:47 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 00:49:47 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 00:49:50 - INFO - BOOK ACCESSED: Details for book ID: 1 were viewed.
+2026-11-23 00:49:52 - INFO - FILE DOWNLOADED: User alex@alex.com downloaded the digital file for book ID: 1.
+2026-11-23 13:48:34 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:48:34 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:48:49 - INFO - HTTP Request: POST https://www.google.com/recaptcha/api/siteverify "HTTP/1.1 200 OK"
+2026-11-23 13:48:49 - INFO - LOGIN SUCCESS: User alex@alex.com successfully logged in (Swagger: False).
+2026-11-23 13:48:49 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:48:49 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:48:52 - INFO - BOOK ACCESSED: Details for book ID: 9 were viewed.
+2026-11-23 13:49:12 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:49:12 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:49:35 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:49:35 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:49:41 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:49:41 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:52:13 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:52:13 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:52:18 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:52:18 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:53:04 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:53:04 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:53:11 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:53:11 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:53:17 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:53:17 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:53:41 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:53:41 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:53:47 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:53:47 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:53:50 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:53:50 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 13:54:39 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 13:54:39 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 16:15:33 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-23 16:15:33 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-23 16:15:38 - INFO - BOOK ACCESSED: Details for book ID: 1 were viewed.
+2026-11-29 16:09:59 - INFO - HTTP Request: POST https://www.google.com/recaptcha/api/siteverify "HTTP/1.1 200 OK"
+2026-11-29 16:09:59 - INFO - USER REGISTERED: New account created for sitetest@gmail.com (Role ID: 2, Swagger: False).
+2026-11-29 16:10:13 - INFO - HTTP Request: POST https://www.google.com/recaptcha/api/siteverify "HTTP/1.1 200 OK"
+2026-11-29 16:10:13 - INFO - LOGIN SUCCESS: User sitetest@gmail.com successfully logged in (Swagger: False).
+2026-11-29 16:10:14 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 16:10:14 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 16:10:21 - INFO - BOOK ACCESSED: Details for book ID: 7 were viewed.
+2026-11-29 16:10:23 - INFO - BOOK BORROWED: User sitetest@gmail.com borrowed book ID: 7.
+2026-11-29 16:10:23 - INFO - BOOK ACCESSED: Details for book ID: 7 were viewed.
+2026-11-29 16:10:31 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 16:10:31 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 16:10:58 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 16:10:58 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 16:18:30 - INFO - BOOK ACCESSED: Details for book ID: 3 were viewed.
+2026-11-29 16:43:37 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 16:43:37 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 16:43:51 - INFO - HTTP Request: POST https://www.google.com/recaptcha/api/siteverify "HTTP/1.1 200 OK"
+2026-11-29 16:43:51 - INFO - LOGIN SUCCESS: User alex@alex.com successfully logged in (Swagger: False).
+2026-11-29 16:43:51 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 16:43:51 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 16:44:01 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 16:44:01 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 16:44:20 - INFO - BOOK ACCESSED: Details for book ID: 12 were viewed.
+2026-11-29 16:44:25 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: 1, Digital: None).
+2026-11-29 16:44:27 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: 2, Digital: None).
+2026-11-29 16:44:29 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 16:44:31 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: 3, Digital: None).
+2026-11-29 16:44:34 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: 3, Digital: True).
+2026-11-29 16:44:35 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: 1, Digital: True).
+2026-11-29 16:44:38 - INFO - BOOK ACCESSED: Details for book ID: 5 were viewed.

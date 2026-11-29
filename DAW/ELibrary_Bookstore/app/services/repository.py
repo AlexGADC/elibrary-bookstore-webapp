@@ -2,23 +2,16 @@ from abc import ABC, abstractmethod
 from typing import TypeVar, Generic, Type, Optional, List
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
-from app.models.database_models import Category, LoanPurchase, Role
-from app.schemas.schemas import CategoryBase
+from app.models.database_models import Category, LoanPurchase, Role, Book, User
+from app.schemas.schemas import CategoryBase, BookCreate, UserCreate
 from fastapi import HTTPException, status
-from app.schemas.schemas import TransactionCreate
 from datetime import datetime, timedelta
-
 from app.core.database import Base 
 
 ModelType = TypeVar("ModelType", bound=Base)
 CreateSchemaType = TypeVar("CreateSchemaType", bound=BaseModel)
 
 class IBaseRepository(Generic[ModelType, CreateSchemaType], ABC):
-    """
-    Interfața de bază care forțează orice repository care o moștenește 
-    să implementeze aceste metode obligatorii (Contractul OOP).
-    """
-    
     @abstractmethod
     def get_by_id(self, db: Session, id: int) -> Optional[ModelType]:
         pass
@@ -34,11 +27,6 @@ class IBaseRepository(Generic[ModelType, CreateSchemaType], ABC):
 
 
 class BaseRepository(IBaseRepository[ModelType, CreateSchemaType]):
-    """
-    O clasă generică ce implementează metodele standard de bază.
-    Din ea vor moșteni clasele specifice (Book, User etc.).
-    """
-    
     def __init__(self, model: Type[ModelType]):
         self.model = model
 
@@ -58,15 +46,7 @@ class BaseRepository(IBaseRepository[ModelType, CreateSchemaType]):
         return db_obj
 
 
-
-from app.models.database_models import Book, User
-from app.schemas.schemas import BookCreate, UserCreate
-
 class BookRepository(BaseRepository[Book, BookCreate]):
-    """
-    Clasa specifică pentru manipularea Cărților. 
-    Moștenește din BaseRepository și primește toate metodele (get_by_id, get_all, create) automat.
-    """
     def __init__(self):
         super().__init__(Book)
     
@@ -75,9 +55,6 @@ class BookRepository(BaseRepository[Book, BookCreate]):
 
 
 class UserRepository(BaseRepository[User, UserCreate]):
-    """
-    Clasa specifică pentru manipularea Utilizatorilor.
-    """
     def __init__(self):
         super().__init__(User)
 
@@ -104,9 +81,6 @@ DEFAULT_ROLES = ("admin", "user")
 
 
 class RoleRepository(BaseRepository[Role, BaseModel]):
-    """
-    Clasa specifică pentru manipularea Rolurilor.
-    """
     def __init__(self):
         super().__init__(Role)
 
@@ -123,29 +97,21 @@ class RoleRepository(BaseRepository[Role, BaseModel]):
         return role
 
     def ensure_default_roles(self, db: Session) -> None:
-        """
-        Creates the "admin" and "user" roles if they are missing (for example on a new, empty database).
-        "admin" comes first so it gets ID 1 there, because some routes check role_id == 1.
-        """
         for name in DEFAULT_ROLES:
             self.get_or_create(db, name)
 
 
 class CategoryRepository(BaseRepository[Category, CategoryBase]):
-    """
-    Clasa specifică pentru manipularea Categoriilor.
-    """
     def __init__(self):
         super().__init__(Category)
 
 
-class TransactionRepository(BaseRepository[LoanPurchase, TransactionCreate]):
+class TransactionRepository(BaseRepository[LoanPurchase, BaseModel]):
     
     def __init__(self):
         super().__init__(LoanPurchase)
         
     def buy_book(self, db: Session, user_id: int, book_id: int):
-        from app.models.database_models import Book
         book = db.query(Book).filter(Book.id == book_id).first()
         
         if not book:
@@ -168,11 +134,6 @@ class TransactionRepository(BaseRepository[LoanPurchase, TransactionCreate]):
         return new_transaction
 
     def buy_ebook(self, db: Session, user_id: int, book_id: int):
-        """
-        Starts the purchase of the e-book edition of a book.
-        The stock is not touched: it counts printed copies only, and an e-book never runs out.
-        """
-        from app.models.database_models import Book
         book = db.query(Book).filter(Book.id == book_id).first()
 
         if not book:
@@ -202,7 +163,6 @@ class TransactionRepository(BaseRepository[LoanPurchase, TransactionCreate]):
         return new_transaction
 
     def borrow_book(self, db: Session, user_id: int, book_id: int, borrow_days: int = 14):
-        from app.models.database_models import Book
         book = db.query(Book).filter(Book.id == book_id).first()
         
         if not book:
@@ -229,8 +189,6 @@ class TransactionRepository(BaseRepository[LoanPurchase, TransactionCreate]):
     
 
     def return_book(self, db: Session, user_id: int, book_id: int):
-        from app.models.database_models import Book
-        
         transaction = db.query(self.model).filter(
             self.model.user_id == user_id,
             self.model.book_id == book_id,
@@ -256,9 +214,6 @@ class TransactionRepository(BaseRepository[LoanPurchase, TransactionCreate]):
         return transaction
 
     def complete_transaction(self, db: Session, transaction_id: int):
-        """Marchează tranzacția ca fiind plătită (completed)."""
-        from app.models.database_models import LoanPurchase
-        
         transaction = db.query(LoanPurchase).filter(LoanPurchase.id == transaction_id).first()
         
         if transaction and transaction.status == "pending":

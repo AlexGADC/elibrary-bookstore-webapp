@@ -23,11 +23,6 @@ router = APIRouter(
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def register_user(request: Request, user_in: UserRegister, db: Session = Depends(get_db)):
-    """
-    Înregistrează un utilizator nou.
-    Verifică CAPTCHA-ul, dacă email-ul există deja și criptează parola înainte de salvare.
-    """
-
     is_swagger = is_docs_request(request)
 
     if not is_swagger:
@@ -60,10 +55,6 @@ async def login_for_access_token(
     db: Session = Depends(get_db),
     captcha: Optional[str] = Form(None)
 ):
-    """
-    Endpoint pentru autentificare.
-    Cere CAPTCHA, cu excepția cererilor din Swagger atunci când ALLOW_DOCS_LOGIN este activat.
-    """
 
     is_swagger = is_docs_request(request)
 

@@ -1,22 +1,20 @@
 import stripe
 import os
-import stripe
 import io
 import shutil
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Request
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, and_
+from sqlalchemy import or_
 from typing import Optional, List
 from decimal import Decimal, ROUND_HALF_UP
-from app.api.deps import get_current_user
 from app.models.database_models import User, Book, Role, LoanPurchase
 from app.core.database import get_db
 from app.schemas.schemas import BookCreate, BookResponse, TransactionResponse, BookUpdate, MyTransactionResponse
 from app.services.repository import book_repo, transaction_repo
 from PIL import Image
 from dotenv import load_dotenv
-from app.core.security import get_current_admin_user
+from app.core.security import get_current_user, get_current_admin_user
 from app.core.logger import logger
 
 load_dotenv()
@@ -34,12 +32,6 @@ MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024
 
 
 def get_site_url(request: Request) -> str:
-    """
-    The public address of the site, used for the links Stripe sends the buyer back to.
-    If APP_BASE_URL is set in .env it is used as it is (recommended when the app is hosted).
-    Otherwise the address is taken from the request itself, so it works on localhost,
-    through a tunnel or behind a proxy without any configuration.
-    """
     configured_url = os.getenv("APP_BASE_URL")
     if configured_url:
         return configured_url.rstrip("/")
@@ -48,21 +40,13 @@ def get_site_url(request: Request) -> str:
     host = request.headers.get("host", request.url.netloc)
     return f"{scheme}://{host}"
 
-
-# Prices are Decimal everywhere, the same type the database gives us. Decimal keeps money exact;
-# float does not (with float, half of 29.99 gets rounded to 14.99 instead of 15.00).
 EBOOK_PRICE_SHARE = Decimal("0.5")
 
 def get_ebook_price(printed_price: Decimal) -> Decimal:
-    """The price of the e-book edition: half the printed price, rounded to two decimals."""
     return (printed_price * EBOOK_PRICE_SHARE).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def create_checkout(request: Request, book: Book, transaction: LoanPurchase, price: Decimal, product_name: str):
-    """
-    Creates the Stripe payment page for one purchase (printed book or e-book) and returns it.
-    The transaction ID is stored inside the checkout, so the payment can later be matched to it.
-    """
     site_url = get_site_url(request)
     price_in_bani = int((price * 100).to_integral_value(rounding=ROUND_HALF_UP))
 
@@ -86,7 +70,6 @@ def create_checkout(request: Request, book: Book, transaction: LoanPurchase, pri
 
 
 def checkout_reply(transaction: LoanPurchase, checkout_session) -> dict:
-    """What the buy routes send back: the new transaction and the address of the payment page."""
     return {
         "id": transaction.id,
         "user_id": transaction.user_id,
@@ -104,16 +87,13 @@ router = APIRouter(
     tags=["Books Catalog"]
 )
 
+
 @router.get("/my-transactions", response_model=List[MyTransactionResponse])
 def get_my_transactions(
     book_id: Optional[int] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """
-    Returnează împrumuturile și cumpărăturile utilizatorului logat, cele mai noi primele.
-    Opțional, doar pentru o singură carte (book_id).
-    """
     query = (
         db.query(LoanPurchase, Book)
         .join(Book, Book.id == LoanPurchase.book_id)
@@ -141,17 +121,13 @@ def get_my_transactions(
         for transaction, book in rows
     ]
 
+
 @router.get("/payment-success")
 def payment_success_endpoint(
     session_id: str, 
     transaction_id: int, 
     db: Session = Depends(get_db)
 ):
-    """
-    Ruta unde este redirecționat utilizatorul după ce plătește pe Stripe.
-    Aici verificăm la Stripe dacă plata a fost reală și actualizăm baza de date.
-    """
-    
     try:
         checkout_session = stripe.checkout.Session.retrieve(session_id)
         
@@ -198,12 +174,6 @@ def upload_book_cover(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user) 
 ):
-    """
-    Ruta pentru a încărca o copertă (imagine) pentru o carte specifică.
-    Permis doar administratorilor. Dimensiune maximă: 12MB.
-    Include protecție anti-steganografie (eliminare metadate EXIF).
-    """
-
     if not current_user.role_id == 1:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -246,7 +216,7 @@ def upload_book_cover(
         
         clean_image.save(file_path)
         
-    except Exception as e:
+    except Exception:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="The image is corrupted or contains hidden malicious content (steganography attempt blocked)."
@@ -262,15 +232,13 @@ def upload_book_cover(
         "cover_url": book.cover_image_url
     }
 
+
 @router.post("/", response_model=BookResponse, status_code=status.HTTP_201_CREATED)
 def create_new_book(
     book_in: BookCreate, 
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin_user)
 ):
-    """
-    Creează o carte nouă. Acțiune permisă doar Administratorilor.
-    """
     existing_book = book_repo.get_by_title(db=db, title=book_in.title)
     if existing_book:
         raise HTTPException(
@@ -283,6 +251,7 @@ def create_new_book(
     logger.info(f"BOOK CREATED: Admin {current_user.email} created a new book titled '{new_book.title}'.")
     return new_book
 
+
 @router.patch("/{book_id}")
 def update_book(
     book_id: int, 
@@ -290,10 +259,6 @@ def update_book(
     db: Session = Depends(get_db),
     current_admin: User = Depends(get_current_admin_user)
 ):
-    """
-    Actualizează detaliile unei cărți existente.
-    """
-
     book = db.query(Book).filter(Book.id == book_id).first()
     if not book:
         raise HTTPException(status_code=404, detail="Book not found.")
@@ -310,17 +275,13 @@ def update_book(
     
     return {"message": "The book was updated successfully!", "book": book}
 
+
 @router.delete("/{book_id}", status_code=status.HTTP_200_OK)
 def delete_book(
     book_id: int, 
     db: Session = Depends(get_db),
     current_admin: User = Depends(get_current_admin_user)
 ):
-    """
-    Șterge o carte din baza de date și fișierele fizice asociate (copertă, fișier digital). 
-    Acțiune permisă doar Administratorilor.
-    """
-
     book = db.query(Book).filter(Book.id == book_id).first()
     if not book:
         raise HTTPException(
@@ -357,11 +318,6 @@ def upload_digital_file(
     db: Session = Depends(get_db),
     current_admin: User = Depends(get_current_admin_user)
 ):
-    """
-    Încarcă fișierul digital (ex: PDF) pentru o carte hibridă sau e-book.
-    Permis doar administratorilor. Include limită de dimensiune (12 MB).
-    """
-
     if not file.filename:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -412,17 +368,13 @@ def upload_digital_file(
         "file_url": book.digital_file_url
     }
 
+
 @router.get("/{book_id}/download")
 def download_digital_file(
     book_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """
-    Descarcă fișierul digital (PDF / EPUB) al unei cărți.
-    Permis doar administratorilor și utilizatorilor care au cumpărat e-book-ul.
-    """
-
     book = db.query(Book).filter(Book.id == book_id).first()
     if not book or not book.digital_file_url:
         raise HTTPException(
@@ -462,6 +414,7 @@ def download_digital_file(
         headers={"Cache-Control": "no-store"}
     )
 
+
 @router.get("/", response_model=List[BookResponse])
 def get_books(
     skip: int = 0,
@@ -472,11 +425,6 @@ def get_books(
     is_digital: Optional[bool] = None,
     db: Session = Depends(get_db)
 ):
-    """
-    Returnează lista de cărți.
-    Include filtrare opțională după titlu/autor, categorie și format (fizic/digital).
-    """
-
     query = db.query(Book)
     
     if search:
@@ -505,9 +453,6 @@ def get_books(
 
 @router.get("/{book_id}", response_model=BookResponse)
 def get_single_book(book_id: int, db: Session = Depends(get_db)):
-    """
-    Returnează detaliile unei singure cărți pe baza ID-ului.
-    """
     book = book_repo.get_by_id(db=db, id=book_id)
     if not book:
         raise HTTPException(
@@ -519,6 +464,7 @@ def get_single_book(book_id: int, db: Session = Depends(get_db)):
     
     return book
 
+
 @router.post("/{book_id}/buy", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
 def buy_book_endpoint(
     book_id: int,
@@ -526,11 +472,6 @@ def buy_book_endpoint(
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user)
 ):
-    """
-    Cumpără o carte. Generează un link de plată Stripe securizat.
-    """
-    from app.models.database_models import Book
-    
     book = db.query(Book).filter(Book.id == book_id).first()
     if not book:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Book not found.")
@@ -543,6 +484,7 @@ def buy_book_endpoint(
 
     return checkout_reply(transaction, checkout_session)
 
+
 @router.post("/{book_id}/buy-ebook", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
 def buy_ebook_endpoint(
     book_id: int,
@@ -550,10 +492,6 @@ def buy_ebook_endpoint(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """
-    Cumpără ediția digitală (e-book) a unei cărți, la jumătate din prețul cărții tipărite.
-    Nu modifică stocul, care numără doar exemplarele tipărite.
-    """
     book = db.query(Book).filter(Book.id == book_id).first()
     if not book:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Book not found.")
@@ -567,20 +505,17 @@ def buy_ebook_endpoint(
 
     return checkout_reply(transaction, checkout_session)
 
+
 @router.post("/{book_id}/borrow", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
 def borrow_book_endpoint(
     book_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """
-    Împrumută o carte pe o perioadă de 14 zile. 
-    Generează automat o dată de returnare (due_date).
-    """
-
     logger.info(f"BOOK BORROWED: User {current_user.email} borrowed book ID: {book_id}.")
 
     return transaction_repo.borrow_book(db=db, user_id=current_user.id, book_id=book_id)
+
 
 @router.post("/{book_id}/return", response_model=TransactionResponse, status_code=status.HTTP_200_OK)
 def return_book_endpoint(
@@ -588,10 +523,6 @@ def return_book_endpoint(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """
-    Returnează o carte împrumutată.
-    Statusul tranzacției devine 'returned' și stocul cărții crește cu 1.
-    """
 
     logger.info(f"BOOK RETURNED: User {current_user.email} returned book ID: {book_id}.")
 

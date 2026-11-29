@@ -1,8 +1,3 @@
-// =====================================================================
-// auth.js - the login page and the create-account page.
-// Needs common.js (apiFetch, showMessage, setToken ...).
-// =====================================================================
-
 document.addEventListener('DOMContentLoaded', () => {
     const messageBox = document.getElementById('formMessage');
     const submitButton = document.getElementById('submitBtn');
@@ -31,7 +26,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return isLocalPage ? next : '/catalog';
     }
 
-    // ---------- Log in ----------
     const loginForm = document.getElementById('loginForm');
 
     if (loginForm) {
@@ -89,7 +83,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ---------- Create account ----------
     const registerForm = document.getElementById('registerForm');
 
     if (registerForm) {

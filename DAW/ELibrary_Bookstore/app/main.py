@@ -9,8 +9,8 @@ from app.api.categories import router as categories_router
 from app.api.auth import router as auth_router
 from fastapi.staticfiles import StaticFiles
 from app.core.limiter import rate_limit_middleware
-from app.core.captcha import RECAPTCHA_SITE_KEY
-from fastapi.responses import JSONResponse, HTMLResponse, PlainTextResponse
+from app.core.captcha import RECAPTCHA_SITE_KEY, DOCS_PATHS
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from contextlib import asynccontextmanager
 from fastapi.templating import Jinja2Templates
 from fastapi.openapi.docs import get_swagger_ui_html, get_swagger_ui_oauth2_redirect_html
@@ -22,12 +22,10 @@ Base.metadata.create_all(bind=engine)
 with SessionLocal() as db:
     role_repo.ensure_default_roles(db)
 
-app = FastAPI(title="ELibrary & Bookstore API")
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
-        with engine.connect() as connection:
+        with engine.connect():
             print("==== POSTGRESQL CONNECTION SUCCESSFULLY ESTABLISHED! ====")
     except Exception as e:
         print(f"==== CONNECTION ERROR: {e} ====")
@@ -45,7 +43,7 @@ app.include_router(books_router)
 app.include_router(categories_router)
 app.include_router(auth_router)
 
-ASSET_VERSION = "2.5"
+ASSET_VERSION = "2.6"
 templates.env.globals["asset_version"] = ASSET_VERSION
 
 NO_COVER_IMAGE = "/static/img/no-cover.svg"
@@ -53,7 +51,6 @@ FEATURED_BOOKS_COUNT = 5
 MORE_BOOKS_COUNT = 5       
 
 def book_for_page(book: Book) -> dict:
-    """The fields of a book that the page templates show."""
     return {
         "id": book.id,
         "title": book.title,
@@ -66,15 +63,12 @@ def book_for_page(book: Book) -> dict:
         "is_digital": bool(book.is_digital),
         "has_digital_file": bool(book.digital_file_url),
         "ebook_price": f"{get_ebook_price(book.price):.2f}" if book.digital_file_url else None,
-        "category_id": book.category_id,
         "category_name": book.category.name if book.category else None,
+        "category_slug": book.category.slug if book.category else None,
     }
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 def read_home(request: Request, db: Session = Depends(get_db)):
-    """
-    Pagina de start: caruselul cu cărți recomandate, categoriile și câteva cărți din catalog.
-    """
     books = (
         db.query(Book)
         .order_by(Book.id)
@@ -95,9 +89,6 @@ def read_home(request: Request, db: Session = Depends(get_db)):
 
 @app.get("/login", response_class=HTMLResponse, include_in_schema=False)
 async def read_login(request: Request):
-    """
-    Pagina de autentificare.
-    """
     return templates.TemplateResponse(
         request=request,
         name="login.html",
@@ -106,9 +97,6 @@ async def read_login(request: Request):
 
 @app.get("/register", response_class=HTMLResponse, include_in_schema=False)
 async def read_register(request: Request):
-    """
-    Pagina de creare a unui cont nou.
-    """
     return templates.TemplateResponse(
         request=request,
         name="register.html",
@@ -117,18 +105,21 @@ async def read_register(request: Request):
 
 @app.get("/catalog", response_class=HTMLResponse, include_in_schema=False)
 async def read_catalog(request: Request):
-    """
-    Pagina cu lista de cărți. Poate fi văzută și fără autentificare.
-    """
-    return templates.TemplateResponse(request=request, name="catalog.html", context={})
+    return templates.TemplateResponse(request=request, name="catalog.html", context={"selected_category": None})
+
+@app.get("/catalog/{category_slug}", response_class=HTMLResponse, include_in_schema=False)
+def read_catalog_category(category_slug: str, request: Request, db: Session = Depends(get_db)):
+    category = db.query(Category).filter(Category.slug == category_slug).first()
+
+    if not category:
+        return templates.TemplateResponse(request=request, name="not_found.html", context={}, status_code=404)
+
+    return templates.TemplateResponse(request=request, name="catalog.html", context={"selected_category": category})
 
 RELATED_BOOKS_COUNT = 5
 
 @app.get("/book/{book_id}", response_class=HTMLResponse, include_in_schema=False)
 def read_book(book_id: int, request: Request, db: Session = Depends(get_db)):
-    """
-    Pagina unei cărți: detalii, împrumut, cumpărare, returnare și descărcare.
-    """
     book = db.query(Book).filter(Book.id == book_id).first()
 
     if not book:
@@ -162,17 +153,10 @@ def read_book(book_id: int, request: Request, db: Session = Depends(get_db)):
 
 @app.get("/payment/success", response_class=HTMLResponse, include_in_schema=False)
 async def read_payment_result(request: Request):
-    """
-    Pagina la care Stripe trimite cumpărătorul după plată. Scriptul paginii cere serverului
-    să verifice plata și afișează rezultatul.
-    """
     return templates.TemplateResponse(request=request, name="payment_result.html", context={})
 
 @app.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
 async def robots_txt():
-    """
-    Spune motoarelor de căutare ce pagini pot indexa.
-    """
     return "User-agent: *\nAllow: /\nDisallow: /docs\nDisallow: /redoc\nDisallow: /auth/\n"
 
 SWAGGER_CSRF_INTERCEPTOR = """SwaggerUIBundle({
@@ -186,11 +170,6 @@ SWAGGER_CSRF_INTERCEPTOR = """SwaggerUIBundle({
 
 @app.get("/docs", include_in_schema=False)
 async def swagger_ui_with_csrf():
-    """
-    Pagina Swagger (/docs), identică cu cea implicită, dar cu un 'requestInterceptor':
-    o funcție care adaugă automat header-ul X-CSRF-Token la fiecare cerere trimisă din Swagger.
-    Fără ea, protecția CSRF ar bloca toate cererile POST/PATCH/DELETE făcute din /docs.
-    """
     page = get_swagger_ui_html(
         openapi_url=app.openapi_url or "/openapi.json",
         title=f"{app.title} - Swagger UI",
@@ -206,8 +185,6 @@ async def swagger_ui_oauth2_redirect():
 app.middleware("http")(csrf_protection_middleware)
 
 app.middleware("http")(rate_limit_middleware)
-
-DOCS_PATHS = ("/docs", "/redoc")
 
 APP_CSP = (
     "default-src 'self'; "
@@ -233,10 +210,6 @@ DOCS_CSP = (
 
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
-    """
-    Middleware pentru Securitate Avansată (Barem 10.04).
-    Adaugă headere de protecție la absolut fiecare răspuns trimis de server.
-    """
     response = await call_next(request)
 
     is_docs_page = request.url.path.startswith(DOCS_PATHS)

@@ -1,15 +1,4 @@
-"""
-Rate limiting (Barem 10.01).
-
-At most 100 requests per minute from the same IP address, counted across the whole application.
-Request number 101 gets a 429 response until the one-minute window expires.
-
-Why not slowapi's own middleware: with the FastAPI version used here it cannot "see" the routes
-added with app.include_router() (/books, /categories, /auth), so it silently skipped them.
-This middleware counts every request directly, using `limits` (the library slowapi is built on).
-"""
 import time
-
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from limits import parse
@@ -27,7 +16,6 @@ _rate_limiter = FixedWindowRateLimiter(_storage)
 
 
 def reset_rate_limits() -> None:
-    """Forget all counters (used by the tests)."""
     _storage.reset()
 
 

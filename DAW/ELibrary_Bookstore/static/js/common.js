@@ -1,10 +1,3 @@
-// =====================================================================
-// common.js - loaded on every page.
-// Holds the helpers the other scripts use: talking to the server,
-// remembering who is logged in, showing messages, and the menu.
-// =====================================================================
-
-// ---------- Login state ----------
 function getToken() {
     return localStorage.getItem('token');
 }
@@ -21,13 +14,11 @@ function isLoggedIn() {
     return Boolean(getToken());
 }
 
-// ---------- CSRF protection ----------
 function getCsrfToken() {
     const match = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/);
     return match ? decodeURIComponent(match[1]) : '';
 }
 
-// ---------- Talking to the server ----------
 function apiFetch(url, options = {}) {
     const method = (options.method || 'GET').toUpperCase();
     const headers = { ...(options.headers || {}) };
@@ -66,7 +57,6 @@ async function readErrorMessage(response, fallback = 'Something went wrong. Plea
     return fallback;
 }
 
-// ---------- Messages ----------
 function showMessage(element, text, type = 'error') {
     if (!element) {
         return;
@@ -83,7 +73,6 @@ function hideMessage(element) {
     }
 }
 
-// ---------- Visitor or logged-in user ----------
 function applyAuthState() {
     const loggedIn = isLoggedIn();
 
@@ -96,7 +85,6 @@ function applyAuthState() {
     });
 }
 
-// ---------- Menu ----------
 document.addEventListener('DOMContentLoaded', () => {
     applyAuthState();
 
