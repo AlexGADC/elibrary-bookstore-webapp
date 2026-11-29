@@ -96,6 +96,4 @@ python -m pytest test_main.py -v
 
 The same tests run automatically on every push through GitHub Actions.
 
-## About
 
-University project for the Web Application Development (DAW) course.
