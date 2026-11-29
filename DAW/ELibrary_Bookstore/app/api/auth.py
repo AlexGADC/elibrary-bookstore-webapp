@@ -77,4 +77,10 @@ async def login_for_access_token(
 
     logger.info(f"LOGIN SUCCESS: User {user.email} successfully logged in (Swagger: {is_swagger}).")
 
-    return {"access_token": access_token, "token_type": "bearer"}
+    user_role = role_repo.get_by_id(db=db, id=user.role_id) if user.role_id else None
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "role": user_role.name if user_role else None
+    }

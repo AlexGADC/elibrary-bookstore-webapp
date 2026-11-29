@@ -7,25 +7,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const categorySelect = document.getElementById('categorySelect');
     const formatSelect = document.getElementById('formatSelect');
 
-    const PLACEHOLDER_COVER = '/static/img/no-cover.svg';
-
     function showGridNote(text) {
         const note = document.createElement('p');
         note.className = 'grid-note';
         note.textContent = text;
         booksContainer.replaceChildren(note);
-    }
-
-    function getCoverAddress(book) {
-        if (!book.cover_image_url) {
-            return PLACEHOLDER_COVER;
-        }
-
-        let path = book.cover_image_url.replace(/\\/g, '/');
-        if (!path.includes('uploads')) {
-            path = 'uploads/covers/' + path;
-        }
-        return path.startsWith('/') ? path : '/' + path;
     }
 
     function createBadge(text, className) {
@@ -44,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const cover = document.createElement('img');
         cover.className = 'book-cover';
-        cover.src = getCoverAddress(book);
+        cover.src = getCoverAddress(book.cover_image_url);
         cover.alt = `Cover of ${book.title}`;
         cover.loading = 'lazy';
         cover.width = 300;

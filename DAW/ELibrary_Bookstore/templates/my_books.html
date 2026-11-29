@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}My books | E-Library &amp; Bookstore{% endblock %}
+{% block description %}The books you are borrowing, the books you bought and the e-books you can download from E-Library &amp; Bookstore.{% endblock %}
+
+{% block content %}
+<section class="container page-section">
+    <div class="page-heading">
+        <h1>My books</h1>
+    </div>
+
+    <div class="alert alert-error" id="myBooksMessage" role="alert" hidden></div>
+
+    <p class="grid-note" id="myBooksNote">Loading your books...</p>
+
+    <section class="panel" id="loansPanel" hidden>
+        <h2 class="section-title">Borrowed now</h2>
+        <ul class="item-list" id="loansList"></ul>
+    </section>
+
+    <section class="panel" id="ebooksPanel" hidden>
+        <h2 class="section-title">My e-books</h2>
+        <ul class="item-list" id="ebooksList"></ul>
+    </section>
+
+    <section class="panel" id="purchasesPanel" hidden>
+        <h2 class="section-title">Printed books I bought</h2>
+        <ul class="item-list" id="purchasesList"></ul>
+    </section>
+
+    <section class="panel" id="returnedPanel" hidden>
+        <h2 class="section-title">Returned</h2>
+        <ul class="item-list" id="returnedList"></ul>
+    </section>
+</section>
+{% endblock %}
+
+{% block scripts %}
+    <script src="/static/js/my_books.js?v={{ asset_version }}"></script>
+{% endblock %}

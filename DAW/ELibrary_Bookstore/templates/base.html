@@ -27,6 +27,8 @@
             <nav class="site-nav" id="siteNav" aria-label="Main menu">
                 <a class="nav-link" href="/">Home</a>
                 <a class="nav-link" href="/catalog">Catalog</a>
+                <a class="nav-link" href="/my-books" data-auth="user" hidden>My books</a>
+                <a class="nav-link" href="/admin" data-auth="admin" hidden>Admin</a>
 
                 <a class="nav-link" href="/login" data-auth="guest">Log in</a>
                 <a class="btn btn-light btn-small" href="/register" data-auth="guest">Create account</a>
@@ -46,8 +48,9 @@
             <nav class="footer-nav" aria-label="Footer menu">
                 <a href="/">Home</a>
                 <a href="/catalog">Catalog</a>
-                <a href="/login">Log in</a>
-                <a href="/register">Create account</a>
+                <a href="/my-books" data-auth="user" hidden>My books</a>
+                <a href="/login" data-auth="guest">Log in</a>
+                <a href="/register" data-auth="guest">Create account</a>
             </nav>
         </div>
     </footer>

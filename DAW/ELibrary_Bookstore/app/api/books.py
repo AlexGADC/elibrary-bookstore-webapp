@@ -1,6 +1,7 @@
 import stripe
 import os
 import io
+import time
 import shutil
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Request
 from fastapi.responses import FileResponse
@@ -30,6 +31,11 @@ os.makedirs(FILES_DIR, exist_ok=True)
 MAX_FILE_SIZE_MB = 12
 MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024
 
+STRIPE_CHECKOUT_MINUTES = 31
+PENDING_PURCHASE_MINUTES = 35
+
+STORED_FILES_PREFIX = "uploads/"
+
 
 def get_site_url(request: Request) -> str:
     configured_url = os.getenv("APP_BASE_URL")
@@ -46,27 +52,53 @@ def get_ebook_price(printed_price: Decimal) -> Decimal:
     return (printed_price * EBOOK_PRICE_SHARE).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def create_checkout(request: Request, book: Book, transaction: LoanPurchase, price: Decimal, product_name: str):
+def remove_stored_file(file_url: Optional[str]) -> None:
+    if not file_url:
+        return
+
+    file_path = file_url.lstrip("/")
+    if not file_path.startswith(STORED_FILES_PREFIX) or ".." in file_path:
+        return
+
+    try:
+        if os.path.isfile(file_path):
+            os.remove(file_path)
+            logger.info(f"FILE DELETED: '{file_path}' was removed from disk.")
+    except OSError as error:
+        logger.warning(f"Could not delete '{file_path}' from disk: {error}")
+
+
+def create_checkout(request: Request, db: Session, book: Book, transaction: LoanPurchase, price: Decimal, product_name: str):
     site_url = get_site_url(request)
     price_in_bani = int((price * 100).to_integral_value(rounding=ROUND_HALF_UP))
 
-    return stripe.checkout.Session.create(
-        line_items=[{
-            'price_data': {
-                'currency': 'ron',
-                'product_data': {
-                    'name': product_name,
-                    'description': f"Author: {book.author_name}"
+    try:
+        return stripe.checkout.Session.create(
+            line_items=[{
+                'price_data': {
+                    'currency': 'ron',
+                    'product_data': {
+                        'name': product_name,
+                        'description': f"Author: {book.author_name}"
+                    },
+                    'unit_amount': price_in_bani,
                 },
-                'unit_amount': price_in_bani,
-            },
-            'quantity': 1,
-        }],
-        mode='payment',
-        metadata={'transaction_id': str(transaction.id)},
-        success_url=f"{site_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}&transaction_id={transaction.id}",
-        cancel_url=f"{site_url}/book/{book.id}?payment=cancelled"
-    )
+                'quantity': 1,
+            }],
+            mode='payment',
+            metadata={'transaction_id': str(transaction.id)},
+            expires_at=int(time.time()) + STRIPE_CHECKOUT_MINUTES * 60,
+            success_url=f"{site_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}&transaction_id={transaction.id}",
+            cancel_url=f"{site_url}/book/{book.id}?payment=cancelled&transaction_id={transaction.id}"
+        )
+    except stripe.StripeError as error:
+        transaction_repo.release_purchase(db, transaction)
+        db.commit()
+        logger.warning(f"CHECKOUT FAILED: Stripe could not open the payment page for transaction ID {transaction.id}: {error}")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The payment page could not be opened. Please try again."
+        )
 
 
 def checkout_reply(transaction: LoanPurchase, checkout_session) -> dict:
@@ -167,6 +199,30 @@ def payment_success_endpoint(
         raise HTTPException(status_code=400, detail=f"Stripe error: {str(e)}")
 
 
+@router.post("/purchases/{transaction_id}/cancel")
+def cancel_purchase_endpoint(
+    transaction_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    transaction = transaction_repo.cancel_purchase(db=db, user_id=current_user.id, transaction_id=transaction_id)
+
+    if transaction.status != "cancelled":
+        return {
+            "message": "This purchase can no longer be cancelled.",
+            "transaction_id": transaction.id,
+            "status": transaction.status
+        }
+
+    logger.info(f"PURCHASE CANCELLED: User {current_user.email} cancelled the unpaid purchase with transaction ID {transaction.id}.")
+
+    return {
+        "message": "The purchase was cancelled.",
+        "transaction_id": transaction.id,
+        "status": transaction.status
+    }
+
+
 @router.post("/{book_id}/upload-cover")
 def upload_book_cover(
     book_id: int, 
@@ -222,8 +278,12 @@ def upload_book_cover(
             detail="The image is corrupted or contains hidden malicious content (steganography attempt blocked)."
         )
         
+    old_cover_url = book.cover_image_url
     book.cover_image_url = f"/{file_path}"
     db.commit()
+
+    if old_cover_url != book.cover_image_url:
+        remove_stored_file(old_cover_url)
 
     logger.info(f"COVER UPLOADED & SECURED: Admin {current_user.email} uploaded a secure cover image for book ID: {book_id}.")
     
@@ -289,26 +349,18 @@ def delete_book(
             detail="Book not found."
         )
     
-    if book.cover_image_url and os.path.exists(book.cover_image_url):
-        try:
-            os.remove(book.cover_image_url)
-            logger.info(f"FILE DELETED: Cover image '{book.cover_image_url}' removed.")
-        except Exception as e:
-            logger.warning(f"Could not delete cover image on disk: {e}")
+    book_title = book.title
+    stored_files = [book.cover_image_url, book.digital_file_url]
 
-    if book.digital_file_url and os.path.exists(book.digital_file_url):
-        try:
-            os.remove(book.digital_file_url)
-            logger.info(f"FILE DELETED: Digital file '{book.digital_file_url}' removed.")
-        except Exception as e:
-            logger.warning(f"Could not delete digital file on disk: {e}")
-    
     db.delete(book)
     db.commit()
 
-    logger.info(f"BOOK DELETED: Admin {current_admin.email} permanently deleted book '{book.title}' (ID: {book_id}).")
-    
-    return {"message": f"The book '{book.title}' and its files were deleted successfully!"}
+    for file_url in stored_files:
+        remove_stored_file(file_url)
+
+    logger.info(f"BOOK DELETED: Admin {current_admin.email} permanently deleted book '{book_title}' (ID: {book_id}).")
+
+    return {"message": f"The book '{book_title}' and its files were deleted successfully!"}
 
 
 @router.post("/{book_id}/upload-file")
@@ -356,10 +408,14 @@ def upload_digital_file(
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
+    old_file_url = book.digital_file_url
     book.digital_file_url = f"/{file_path}"
     book.is_digital = True
 
     db.commit()
+
+    if old_file_url != book.digital_file_url:
+        remove_stored_file(old_file_url)
 
     logger.info(f"FILE UPLOADED: Admin {current_admin.email} uploaded a digital file ({file_ext}) for book ID: {book_id}. Size: {file_size / (1024*1024):.2f} MB.")
 
@@ -478,7 +534,7 @@ def buy_book_endpoint(
         
     transaction = transaction_repo.buy_book(db=db, user_id=current_user.id, book_id=book_id)
 
-    checkout_session = create_checkout(request, book, transaction, book.price, book.title)
+    checkout_session = create_checkout(request, db, book, transaction, book.price, book.title)
 
     logger.info(f"CHECKOUT INITIATED: User {current_user.email} started the purchase process for book ID: {book_id} (Transaction ID: {transaction.id}).")
 
@@ -499,7 +555,7 @@ def buy_ebook_endpoint(
     transaction = transaction_repo.buy_ebook(db=db, user_id=current_user.id, book_id=book_id)
 
     ebook_price = get_ebook_price(book.price)
-    checkout_session = create_checkout(request, book, transaction, ebook_price, f"{book.title} (e-book)")
+    checkout_session = create_checkout(request, db, book, transaction, ebook_price, f"{book.title} (e-book)")
 
     logger.info(f"CHECKOUT INITIATED: User {current_user.email} started buying the e-book of book ID: {book_id} for {ebook_price} RON (Transaction ID: {transaction.id}).")
 

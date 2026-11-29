@@ -21,7 +21,7 @@ RECAPTCHA_SECRET_KEY = _secret_key if USING_REAL_KEYS else TEST_SECRET_KEY
 VERIFY_URL = "https://www.google.com/recaptcha/api/siteverify"
 
 ALLOW_DOCS_LOGIN = os.getenv("ALLOW_DOCS_LOGIN", "").strip().lower() in ("1", "true", "yes", "on")
-DOCS_PATHS = ("/docs", "/redoc")
+DOCS_PATHS = ("/docs",)
 
 
 def is_docs_request(request: Request) -> bool:

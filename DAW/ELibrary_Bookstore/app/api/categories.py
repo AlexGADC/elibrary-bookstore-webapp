@@ -28,6 +28,12 @@ def create_category(
             detail="Access denied! Only administrators can create categories."
         )
 
+    if category_repo.get_by_slug(db=db, slug=category_in.slug):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A category with this slug already exists."
+        )
+
     new_category = category_repo.create(db=db, obj_in=category_in)
 
     logger.info(f"CATEGORY CREATED: Admin {current_user.email} created a new category named '{new_category.name}'.")

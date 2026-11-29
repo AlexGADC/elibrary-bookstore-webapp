@@ -83,3 +83,39 @@
 2026-11-29 16:44:34 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: 3, Digital: True).
 2026-11-29 16:44:35 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: 1, Digital: True).
 2026-11-29 16:44:38 - INFO - BOOK ACCESSED: Details for book ID: 5 were viewed.
+2026-11-29 16:49:32 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 16:49:32 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: 1, Digital: None).
+2026-11-29 16:49:36 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 16:49:36 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 16:49:48 - INFO - HTTP Request: POST https://www.google.com/recaptcha/api/siteverify "HTTP/1.1 200 OK"
+2026-11-29 16:49:48 - INFO - LOGIN SUCCESS: User alex@alex.com successfully logged in (Swagger: False).
+2026-11-29 16:49:48 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 16:49:48 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 17:01:44 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:01:44 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 17:01:58 - INFO - BOOK ACCESSED: Details for book ID: 13 were viewed.
+2026-11-29 17:02:09 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:02:09 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 17:02:22 - INFO - HTTP Request: POST https://www.google.com/recaptcha/api/siteverify "HTTP/1.1 200 OK"
+2026-11-29 17:02:23 - INFO - LOGIN SUCCESS: User admin@librarie.ro successfully logged in (Swagger: False).
+2026-11-29 17:02:23 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:02:23 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 17:02:24 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:02:24 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 17:02:40 - INFO - CATEGORY CREATED: Admin admin@librarie.ro created a new category named 'Nothing'.
+2026-11-29 17:02:40 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:02:40 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 17:02:46 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:02:46 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 17:02:50 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: 4, Digital: None).
+2026-11-29 17:03:00 - INFO - HTTP Request: POST https://www.google.com/recaptcha/api/siteverify "HTTP/1.1 200 OK"
+2026-11-29 17:03:01 - INFO - LOGIN SUCCESS: User admin@librarie.ro successfully logged in (Swagger: False).
+2026-11-29 17:03:01 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:03:01 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 17:03:02 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:03:02 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 17:03:05 - INFO - CATEGORY DELETED: Admin admin@librarie.ro deleted category 'Nothing' (ID: 4).
+2026-11-29 17:03:05 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:03:05 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 17:03:07 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:03:07 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).

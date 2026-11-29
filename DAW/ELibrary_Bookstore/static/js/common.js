@@ -6,12 +6,21 @@ function setToken(token) {
     localStorage.setItem('token', token);
 }
 
+function setRole(role) {
+    localStorage.setItem('role', role || '');
+}
+
 function clearToken() {
     localStorage.removeItem('token');
+    localStorage.removeItem('role');
 }
 
 function isLoggedIn() {
     return Boolean(getToken());
+}
+
+function isAdmin() {
+    return isLoggedIn() && localStorage.getItem('role') === 'admin';
 }
 
 function getCsrfToken() {
@@ -83,6 +92,53 @@ function applyAuthState() {
     document.querySelectorAll('[data-auth="user"]').forEach((element) => {
         element.hidden = !loggedIn;
     });
+
+    document.querySelectorAll('[data-auth="admin"]').forEach((element) => {
+        element.hidden = !isAdmin();
+    });
+}
+
+const PLACEHOLDER_COVER = '/static/img/no-cover.svg';
+
+function getCoverAddress(coverUrl) {
+    if (!coverUrl) {
+        return PLACEHOLDER_COVER;
+    }
+
+    let path = coverUrl.replace(/\\/g, '/');
+    if (!path.includes('uploads')) {
+        path = 'uploads/covers/' + path;
+    }
+    return path.startsWith('/') ? path : '/' + path;
+}
+
+function formatDate(isoText) {
+    return new Date(isoText).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+async function downloadEbook(bookId, bookTitle) {
+    const response = await apiFetch(`/books/${encodeURIComponent(bookId)}/download`, { cache: 'no-store' });
+
+    if (!response.ok) {
+        return response;
+    }
+
+    const fileContent = await response.blob();
+
+    const serverName = (response.headers.get('Content-Disposition') || '').match(/filename="?([^";]+)"?/);
+    const extension = serverName && serverName[1].includes('.') ? serverName[1].slice(serverName[1].lastIndexOf('.')) : '.pdf';
+    const safeTitle = bookTitle.replace(/[\\/:*?"<>|]/g, '').trim() || 'book';
+
+    const temporaryAddress = URL.createObjectURL(fileContent);
+    const link = document.createElement('a');
+    link.href = temporaryAddress;
+    link.download = `${safeTitle}${extension}`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(temporaryAddress);
+
+    return response;
 }
 
 document.addEventListener('DOMContentLoaded', () => {

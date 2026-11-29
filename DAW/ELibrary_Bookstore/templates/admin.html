@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Admin | E-Library &amp; Bookstore{% endblock %}
+{% block description %}Administration page of E-Library &amp; Bookstore: add, edit and delete books and categories.{% endblock %}
+
+{% block content %}
+<section class="container page-section">
+    <div class="page-heading">
+        <h1>Admin</h1>
+    </div>
+
+    <div class="alert alert-error" id="adminMessage" role="alert" hidden></div>
+
+    <div id="adminContent" hidden>
+        <section class="panel" id="bookFormPanel" hidden>
+            <h2 class="section-title" id="bookFormTitle">Add a book</h2>
+
+            <form class="form-grid" id="bookForm">
+                <div class="form-group">
+                    <label for="bookTitle">Title</label>
+                    <input type="text" id="bookTitle" maxlength="200" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="bookAuthor">Author</label>
+                    <input type="text" id="bookAuthor" maxlength="150" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="bookCategory">Category</label>
+                    <select id="bookCategory" required>
+                        <option value="">Choose a category</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="bookPrice">Price (RON)</label>
+                    <input type="number" id="bookPrice" min="0" step="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="bookStock">Printed copies in stock</label>
+                    <input type="number" id="bookStock" min="0" step="1" value="0" required>
+                </div>
+
+                <div class="form-group form-group-wide">
+                    <label for="bookDescription">Description</label>
+                    <textarea id="bookDescription" rows="4"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="bookCover">Cover image</label>
+                    <input type="file" id="bookCover" accept="image/*">
+                    <p class="form-hint" id="bookCoverHint">Optional. Up to 12 MB.</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="bookFile">E-book file</label>
+                    <input type="file" id="bookFile" accept=".pdf,.epub">
+                    <p class="form-hint" id="bookFileHint">Optional. PDF or EPUB, up to 12 MB.</p>
+                </div>
+
+                <div class="button-row form-group-wide">
+                    <button class="btn btn-primary" id="bookSaveBtn" type="submit">Save book</button>
+                    <button class="btn btn-outline" id="bookCancelBtn" type="button">Cancel</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="page-heading">
+                <h2 class="section-title">Books</h2>
+                <button class="btn btn-primary btn-small" id="addBookBtn" type="button">Add a book</button>
+            </div>
+
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Cover</th>
+                            <th scope="col">Book</th>
+                            <th scope="col">Category</th>
+                            <th scope="col">Price</th>
+                            <th scope="col">Stock</th>
+                            <th scope="col">E-book</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="booksTableBody">
+                        <tr><td colspan="7" class="muted">Loading books...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2 class="section-title">Categories</h2>
+
+            <form class="form-grid form-grid-inline" id="categoryForm">
+                <div class="form-group">
+                    <label for="categoryName">Name</label>
+                    <input type="text" id="categoryName" maxlength="100" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="categorySlug">Address name (slug)</label>
+                    <input type="text" id="categorySlug" maxlength="100" pattern="[a-z0-9]+(-[a-z0-9]+)*" required aria-describedby="categorySlugHint">
+                </div>
+
+                <div class="form-group">
+                    <button class="btn btn-primary" id="categorySaveBtn" type="submit">Add category</button>
+                </div>
+
+                <p class="form-hint form-group-wide" id="categorySlugHint">The slug is the category's name in the address, for example /catalog/science-fiction. Small letters, digits and dashes only.</p>
+            </form>
+
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Slug</th>
+                            <th scope="col">Books</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="categoriesTableBody">
+                        <tr><td colspan="4" class="muted">Loading categories...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+    <script src="/static/js/admin.js?v={{ asset_version }}"></script>
+{% endblock %}

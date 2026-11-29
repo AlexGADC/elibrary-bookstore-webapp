@@ -22,10 +22,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let myTransactions = [];
 
-    function formatDate(isoText) {
-        return new Date(isoText).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    }
-
     function findActiveLoan() {
         return myTransactions.find((item) => item.type === 'loan' && item.status === 'active');
     }
@@ -217,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     downloadButton.addEventListener('click', () => runAction(downloadButton, 'Preparing the file...', async () => {
-        const response = await apiFetch(`/books/${bookId}/download`, { cache: 'no-store' });
+        const response = await downloadEbook(bookId, bookTitle);
 
         if (response.status === 401) {
             handleExpiredLogin();
@@ -229,27 +225,31 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const fileContent = await response.blob();
-
-        const serverName = (response.headers.get('Content-Disposition') || '').match(/filename="?([^";]+)"?/);
-        const extension = serverName && serverName[1].includes('.') ? serverName[1].slice(serverName[1].lastIndexOf('.')) : '.pdf';
-        const safeTitle = bookTitle.replace(/[\\/:*?"<>|]/g, '').trim() || 'book';
-
-        const temporaryAddress = URL.createObjectURL(fileContent);
-        const link = document.createElement('a');
-        link.href = temporaryAddress;
-        link.download = `${safeTitle}${extension}`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(temporaryAddress);
-
         showMessage(messageBox, 'Your download has started.', 'success');
     }));
 
-    if (new URLSearchParams(window.location.search).get('payment') === 'cancelled') {
-        showMessage(messageBox, 'The payment was cancelled. You have not been charged.', 'info');
+    async function start() {
+        const addressParams = new URLSearchParams(window.location.search);
+
+        if (addressParams.get('payment') === 'cancelled') {
+            const transactionId = addressParams.get('transaction_id');
+
+            if (transactionId && isLoggedIn()) {
+                try {
+                    await apiFetch(`/books/purchases/${encodeURIComponent(transactionId)}/cancel`, { method: 'POST' });
+                } catch (error) {
+                    console.error('Could not cancel the purchase:', error);
+                }
+            }
+
+            history.replaceState(null, '', window.location.pathname);
+            await refresh();
+            showMessage(messageBox, 'The payment was cancelled. You have not been charged.', 'info');
+            return;
+        }
+
+        refresh();
     }
 
-    refresh();
+    start();
 });

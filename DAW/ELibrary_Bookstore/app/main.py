@@ -1,14 +1,16 @@
 import os
+import asyncio
 from fastapi import FastAPI, Request, Depends
 from sqlalchemy.orm import Session
 from app.core.database import engine, Base, SessionLocal, get_db
 from app.models.database_models import Book, Category
-from app.services.repository import role_repo
-from app.api.books import router as books_router, get_ebook_price
+from app.services.repository import role_repo, transaction_repo
+from app.api.books import router as books_router, get_ebook_price, PENDING_PURCHASE_MINUTES
 from app.api.categories import router as categories_router
 from app.api.auth import router as auth_router
 from fastapi.staticfiles import StaticFiles
 from app.core.limiter import rate_limit_middleware
+from app.core.logger import logger
 from app.core.captcha import RECAPTCHA_SITE_KEY, DOCS_PATHS
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from contextlib import asynccontextmanager
@@ -22,6 +24,20 @@ Base.metadata.create_all(bind=engine)
 with SessionLocal() as db:
     role_repo.ensure_default_roles(db)
 
+EXPIRED_PURCHASES_CHECK_SECONDS = 60
+
+async def cancel_expired_purchases_forever():
+    while True:
+        try:
+            with SessionLocal() as db:
+                cancelled = transaction_repo.cancel_expired_purchases(db, PENDING_PURCHASE_MINUTES)
+            if cancelled:
+                logger.info(f"PURCHASES EXPIRED: {cancelled} unpaid purchase(s) older than {PENDING_PURCHASE_MINUTES} minutes were cancelled.")
+        except Exception as error:
+            logger.warning(f"Could not check for expired purchases: {error}")
+
+        await asyncio.sleep(EXPIRED_PURCHASES_CHECK_SECONDS)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
@@ -29,9 +45,12 @@ async def lifespan(app: FastAPI):
             print("==== POSTGRESQL CONNECTION SUCCESSFULLY ESTABLISHED! ====")
     except Exception as e:
         print(f"==== CONNECTION ERROR: {e} ====")
-    yield
 
-app = FastAPI(title="ELibrary & Bookstore API", lifespan=lifespan, docs_url=None)
+    cleanup_task = asyncio.create_task(cancel_expired_purchases_forever())
+    yield
+    cleanup_task.cancel()
+
+app = FastAPI(title="ELibrary & Bookstore API", lifespan=lifespan, docs_url=None, redoc_url=None)
 
 os.makedirs("uploads/covers", exist_ok=True)
 app.mount("/uploads/covers", StaticFiles(directory="uploads/covers"), name="uploads")
@@ -43,7 +62,7 @@ app.include_router(books_router)
 app.include_router(categories_router)
 app.include_router(auth_router)
 
-ASSET_VERSION = "2.6"
+ASSET_VERSION = "2.7"
 templates.env.globals["asset_version"] = ASSET_VERSION
 
 NO_COVER_IMAGE = "/static/img/no-cover.svg"
@@ -151,13 +170,21 @@ def read_book(book_id: int, request: Request, db: Session = Depends(get_db)):
         }
     )
 
+@app.get("/my-books", response_class=HTMLResponse, include_in_schema=False)
+async def read_my_books(request: Request):
+    return templates.TemplateResponse(request=request, name="my_books.html", context={})
+
+@app.get("/admin", response_class=HTMLResponse, include_in_schema=False)
+async def read_admin(request: Request):
+    return templates.TemplateResponse(request=request, name="admin.html", context={})
+
 @app.get("/payment/success", response_class=HTMLResponse, include_in_schema=False)
 async def read_payment_result(request: Request):
     return templates.TemplateResponse(request=request, name="payment_result.html", context={})
 
 @app.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
 async def robots_txt():
-    return "User-agent: *\nAllow: /\nDisallow: /docs\nDisallow: /redoc\nDisallow: /auth/\n"
+    return "User-agent: *\nAllow: /\nDisallow: /docs\nDisallow: /auth/\n"
 
 SWAGGER_CSRF_INTERCEPTOR = """SwaggerUIBundle({
         requestInterceptor: (request) => {

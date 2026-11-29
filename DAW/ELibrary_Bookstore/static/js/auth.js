@@ -68,6 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (response.ok) {
                     const data = await response.json();
                     setToken(data.access_token);
+                    setRole(data.role);
                     window.location.href = getPageAfterLogin();
                     return;
                 }
