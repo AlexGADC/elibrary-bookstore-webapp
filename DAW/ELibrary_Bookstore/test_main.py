@@ -51,8 +51,8 @@ def test_get_nonexistent_book():
 # Test 4: Access denied without JWT Token
 def test_create_book_without_token():
     book_data = {
-        "title": "Carte Hacker",
-        "author": "Anonim",
+        "title": "Hacker Book",
+        "author": "Anonymous",
         "price": 50.0,
         "stock": 10,
         "category_id": 1
@@ -81,8 +81,8 @@ def test_login_wrong_credentials(monkeypatch):
         "/auth/login",
         data={
             "username": "hacker@test.com",
-            "password": "parolagresita",
-            "captcha": "token-de-test"
+            "password": "wrongpassword",
+            "captcha": "test-token"
         }
     )
     assert response.status_code == 401
@@ -96,7 +96,7 @@ def test_post_without_csrf_token_is_rejected():
 
     response = client_without_token.post(
         "/auth/login",
-        data={"username": "hacker@test.com", "password": "parolagresita"}
+        data={"username": "hacker@test.com", "password": "wrongpassword"}
     )
     assert response.status_code == 403
     assert "CSRF" in response.json()["detail"]
@@ -106,7 +106,7 @@ def test_post_without_csrf_token_is_rejected():
 def test_cross_site_post_is_rejected():
     response = client.post(
         "/auth/login",
-        data={"username": "hacker@test.com", "password": "parolagresita"},
+        data={"username": "hacker@test.com", "password": "wrongpassword"},
         headers={"Origin": "https://evil.example"}
     )
     assert response.status_code == 403
@@ -161,7 +161,7 @@ def test_normal_user_cannot_create_book():
     try:
         response = client.post(
             "/books/",
-            json={"title": "Carte Test", "author_name": "Autor", "price": 10.0, "category_id": 1}
+            json={"title": "Test Book", "author_name": "Author", "price": 10.0, "category_id": 1}
         )
         assert response.status_code == 403
     finally:
@@ -198,7 +198,7 @@ def test_register_without_captcha_is_rejected(monkeypatch):
 
 # Test 14: CAPTCHA - pretending to be the /docs page skips it only when ALLOW_DOCS_LOGIN is on
 def test_docs_shortcut_needs_the_setting(monkeypatch):
-    wrong_login = {"username": "hacker@test.com", "password": "parolagresita"}
+    wrong_login = {"username": "hacker@test.com", "password": "wrongpassword"}
     from_docs_page = {"Referer": "http://testserver/docs"}
 
     monkeypatch.setattr(captcha, "ALLOW_DOCS_LOGIN", False)

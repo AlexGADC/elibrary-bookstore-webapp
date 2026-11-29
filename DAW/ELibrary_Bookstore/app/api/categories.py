@@ -7,7 +7,7 @@ from app.core.database import get_db
 from app.schemas.schemas import CategoryBase, CategoryResponse
 from app.services.repository import category_repo
 from app.models.database_models import User, Book, Category
-from app.core.security import get_current_user
+from app.core.security import get_current_admin_user
 
 
 router = APIRouter(
@@ -19,15 +19,8 @@ router = APIRouter(
 def create_category(
     category_in: CategoryBase, 
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)  
+    current_admin: User = Depends(get_current_admin_user)
 ):
-
-    if not current_user.role_id == 1:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied! Only administrators can create categories."
-        )
-
     if category_repo.get_by_slug(db=db, slug=category_in.slug):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -36,7 +29,7 @@ def create_category(
 
     new_category = category_repo.create(db=db, obj_in=category_in)
 
-    logger.info(f"CATEGORY CREATED: Admin {current_user.email} created a new category named '{new_category.name}'.")
+    logger.info(f"CATEGORY CREATED: Admin {current_admin.email} created a new category named '{new_category.name}'.")
 
     return new_category
 
@@ -50,15 +43,8 @@ def get_categories(db: Session = Depends(get_db)):
 def delete_category(
     category_id: int, 
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_admin: User = Depends(get_current_admin_user)
 ):
-    if current_user.role_id != 1:
-        logger.warning(f"UNAUTHORIZED DELETE ATTEMPT: User {current_user.email} tried to delete a category.")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied! Only administrators can delete categories."
-
-        )
     category = db.query(Category).filter(Category.id == category_id).first()
     
     if not category:
@@ -87,6 +73,6 @@ def delete_category(
             detail="Integrity error: the category cannot be deleted (it may be linked to other records)."
         )
 
-    logger.info(f"CATEGORY DELETED: Admin {current_user.email} deleted category '{category_name}' (ID: {category_id}).")
+    logger.info(f"CATEGORY DELETED: Admin {current_admin.email} deleted category '{category_name}' (ID: {category_id}).")
     
     return {"message": f"The category '{category_name}' was deleted successfully!"}

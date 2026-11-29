@@ -8,7 +8,7 @@ load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 if not DATABASE_URL:
-    raise ValueError("DATABASE_URL lipsește din fișierul .env! Te rog adaugă-l.")
+    raise ValueError("DATABASE_URL is missing from the .env file! Please add it.")
 
 engine = create_engine(DATABASE_URL, echo=False) 
 

@@ -1,0 +1,9 @@
+2026-11-29 17:18:46 - INFO - BOOK ACCESSED: Details for book ID: 10 were viewed.
+2026-11-29 17:18:52 - INFO - BOOK ACCESSED: Details for book ID: 10 were viewed.
+2026-11-29 17:21:21 - INFO - LOGIN SUCCESS: User alex@alex.com successfully logged in (Swagger: False).
+2026-11-29 17:21:21 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:21:21 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 17:23:12 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:23:12 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).
+2026-11-29 17:23:17 - INFO - CATEGORIES RETRIEVED: The list of book categories was accessed.
+2026-11-29 17:23:17 - INFO - BOOKS RETRIEVED: List of books accessed (Search: 'None', Category: None, Digital: None).

@@ -9,13 +9,13 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from typing import Optional, List
 from decimal import Decimal, ROUND_HALF_UP
-from app.models.database_models import User, Book, Role, LoanPurchase
+from app.models.database_models import User, Book, LoanPurchase
 from app.core.database import get_db
 from app.schemas.schemas import BookCreate, BookResponse, TransactionResponse, BookUpdate, MyTransactionResponse
-from app.services.repository import book_repo, transaction_repo
+from app.services.repository import book_repo, category_repo, transaction_repo
 from PIL import Image
 from dotenv import load_dotenv
-from app.core.security import get_current_user, get_current_admin_user
+from app.core.security import get_current_user, get_current_admin_user, is_admin
 from app.core.logger import logger
 
 load_dotenv()
@@ -23,7 +23,7 @@ load_dotenv()
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
 
 if not stripe.api_key:
-    raise ValueError("STRIPE_SECRET_KEY lipsește din fișierul .env!")
+    raise ValueError("STRIPE_SECRET_KEY is missing from the .env file!")
 
 FILES_DIR = "uploads/files"
 os.makedirs(FILES_DIR, exist_ok=True)
@@ -175,7 +175,7 @@ def payment_success_endpoint(
                 raise HTTPException(status_code=404, detail="Transaction not found.")
 
             user = db.query(User).filter(User.id == transaction.user_id).first()
-            user_email = user.email if user else f"ID necunoscut ({transaction.user_id})"
+            user_email = user.email if user else f"unknown ID ({transaction.user_id})"
             
             amount_paid = (checkout_session.amount_total / 100.0) if checkout_session.amount_total else 0
 
@@ -228,14 +228,8 @@ def upload_book_cover(
     book_id: int, 
     file: UploadFile = File(...), 
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user) 
+    current_admin: User = Depends(get_current_admin_user)
 ):
-    if not current_user.role_id == 1:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied! Only administrators can upload covers."
-        )
-
     book = db.query(Book).filter(Book.id == book_id).first()
     if not book:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Book not found.")
@@ -248,7 +242,7 @@ def upload_book_cover(
     
     if file.size and file.size > MAX_FILE_SIZE_BYTES:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail=f"The file is too large! The limit is {MAX_FILE_SIZE_MB} MB."
         )
     
@@ -285,7 +279,7 @@ def upload_book_cover(
     if old_cover_url != book.cover_image_url:
         remove_stored_file(old_cover_url)
 
-    logger.info(f"COVER UPLOADED & SECURED: Admin {current_user.email} uploaded a secure cover image for book ID: {book_id}.")
+    logger.info(f"COVER UPLOADED & SECURED: Admin {current_admin.email} uploaded a secure cover image for book ID: {book_id}.")
     
     return {
         "message": "The cover was uploaded and cleaned of metadata successfully!", 
@@ -306,6 +300,12 @@ def create_new_book(
             detail="A book with this title already exists."
         )
     
+    if not category_repo.get_by_id(db=db, id=book_in.category_id):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The chosen category does not exist."
+        )
+
     new_book = book_repo.create(db=db, obj_in=book_in)
 
     logger.info(f"BOOK CREATED: Admin {current_user.email} created a new book titled '{new_book.title}'.")
@@ -323,7 +323,14 @@ def update_book(
     if not book:
         raise HTTPException(status_code=404, detail="Book not found.")
     
-    update_data = book_update.dict(exclude_unset=True)
+    update_data = book_update.model_dump(exclude_unset=True)
+
+    new_category_id = update_data.get("category_id")
+    if new_category_id is not None and not category_repo.get_by_id(db=db, id=new_category_id):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The chosen category does not exist."
+        )
     
     for key, value in update_data.items():
         setattr(book, key, value) 
@@ -391,7 +398,7 @@ def upload_digital_file(
 
     if file_size > MAX_FILE_SIZE_BYTES:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail=f"The file is too large ({file_size / (1024 * 1024):.1f} MB). The maximum allowed size is {MAX_FILE_SIZE_MB} MB."
         )
 
@@ -438,8 +445,7 @@ def download_digital_file(
             detail="This book has no digital file."
         )
 
-    user_role = db.query(Role).filter(Role.id == current_user.role_id).first()
-    is_admin = user_role is not None and user_role.name.lower() == "admin"
+    user_is_admin = is_admin(current_user, db)
 
     owns_ebook = db.query(LoanPurchase).filter(
         LoanPurchase.user_id == current_user.id,
@@ -448,7 +454,7 @@ def download_digital_file(
         LoanPurchase.status == "completed"
     ).first() is not None
 
-    if not is_admin and not owns_ebook:
+    if not user_is_admin and not owns_ebook:
         logger.warning(f"DOWNLOAD DENIED: User {current_user.email} tried to download book ID: {book_id} without owning the e-book.")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -568,9 +574,11 @@ def borrow_book_endpoint(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    transaction = transaction_repo.borrow_book(db=db, user_id=current_user.id, book_id=book_id)
+
     logger.info(f"BOOK BORROWED: User {current_user.email} borrowed book ID: {book_id}.")
 
-    return transaction_repo.borrow_book(db=db, user_id=current_user.id, book_id=book_id)
+    return transaction
 
 
 @router.post("/{book_id}/return", response_model=TransactionResponse, status_code=status.HTTP_200_OK)
@@ -579,7 +587,8 @@ def return_book_endpoint(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    transaction = transaction_repo.return_book(db=db, user_id=current_user.id, book_id=book_id)
 
     logger.info(f"BOOK RETURNED: User {current_user.email} returned book ID: {book_id}.")
 
-    return transaction_repo.return_book(db=db, user_id=current_user.id, book_id=book_id)
+    return transaction

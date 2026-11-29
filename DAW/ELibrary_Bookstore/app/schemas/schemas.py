@@ -16,8 +16,8 @@ class BookBase(BaseModel):
     title: str
     author_name: str
     description: Optional[str] = None
-    price: float
-    stock: Optional[int] = 0
+    price: float = Field(ge=0)
+    stock: Optional[int] = Field(default=0, ge=0)
     is_digital: Optional[bool] = False
     is_physical: Optional[bool] = True
 
@@ -39,8 +39,8 @@ class BookUpdate(BaseModel):
     title: Optional[str] = None
     author_name: Optional[str] = None
     description: Optional[str] = None   
-    price: Optional[float] = None
-    stock: Optional[int] = None
+    price: Optional[float] = Field(default=None, ge=0)
+    stock: Optional[int] = Field(default=None, ge=0)
     is_digital: Optional[bool] = None
     is_physical: Optional[bool] = None
     category_id: Optional[int] = None

@@ -38,7 +38,7 @@ def is_same_origin(request: Request) -> bool:
 
 
 def _reject(request: Request, reason: str) -> JSONResponse:
-    client_ip = request.client.host if request.client else "necunoscut"
+    client_ip = request.client.host if request.client else "unknown"
     logger.warning(f"CSRF BLOCKED: {request.method} {request.url.path} from {client_ip} ({reason}).")
     return JSONResponse(status_code=403, content={"detail": f"Request rejected (CSRF): {reason}"})
 

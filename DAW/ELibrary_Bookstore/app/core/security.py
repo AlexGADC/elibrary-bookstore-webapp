@@ -1,3 +1,5 @@
+import os
+import secrets
 import jwt
 import bcrypt 
 from datetime import datetime, timedelta, timezone
@@ -6,10 +8,15 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.database_models import User, Role
+from app.core.logger import logger
+from dotenv import load_dotenv
 
-SECRET_KEY = "my-super-secret-jwt-key-for-elibrary" 
+load_dotenv()
+
+SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ADMIN_ROLE_NAME = "admin"
 
 def get_password_hash(password: str) -> str:
     pwd_bytes = password.encode('utf-8')
@@ -63,19 +70,20 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     return user
 
 
-def get_current_admin_user(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if not current_user.role_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have enough privileges for this action."
-        )
+def is_admin(user: User, db: Session) -> bool:
+    if not user.role_id:
+        return False
 
-    user_role = db.query(Role).filter(Role.id == current_user.role_id).first()
-    
-    if not user_role or user_role.name.lower() != "admin":
+    user_role = db.query(Role).filter(Role.id == user.role_id).first()
+    return user_role is not None and user_role.name.lower() == ADMIN_ROLE_NAME
+
+
+def get_current_admin_user(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not is_admin(current_user, db):
+        logger.warning(f"ACCESS DENIED: User {current_user.email} tried an action reserved for administrators.")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This action is reserved for administrators."
         )
-        
+
     return current_user
