@@ -2,7 +2,7 @@
 
 ![Tests](https://github.com/AlexGADC/elibrary-bookstore-webapp/actions/workflows/tests.yml/badge.svg)
 
-An online library and bookstore where users can browse a catalog of books, borrow them, buy them with a card, and download the digital editions they own. Built as a university web development project.
+An online library and bookstore where users can browse a catalog of books, borrow them, buy them with a card, and download the digital editions they own. 
 
 ## Features
 
